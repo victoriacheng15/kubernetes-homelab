@@ -12,3 +12,4 @@ Chronological record of physical hardware provisioning, cluster state transition
 | 006 | [Infrastructure Drills & CNI Automation](./2026-11-05-infrastructure-drills-and-cni-automation.md) | `infra/`, `ansible/`, `bootstrap/` | Machine-ID DHCP collision, NodeRestriction admission, Cilium Helm boolean bug |
 | 007 | [Remote Tailscale Subnet Routing](./2026-11-24-remote-tailscale-subnet-routing.md) | `rpi-01`, `infra/` | Tailscale exit node vs. RFC 1918 subnet route isolation |
 | 008 | [Proxmox Host IP Migration](./2026-12-22-proxmox-host-ip-migration.md) | `pve-01`, `pve-02`, `rpi-01` | Tailscale forwarding, Corosync address changes, stale cluster membership address |
+| 009 | [VM and Container IP Migration](./2026-12-22-vm-and-container-ip-migration.md) | `infra/`, `k3s`, `cilium`, `pihole`, `nginx` | OpenTofu shutdown interruption, stale CiliumNode address, control-plane API migration |

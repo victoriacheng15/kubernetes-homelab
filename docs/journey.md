@@ -31,6 +31,12 @@ A retrospective narrative on environmental constraints, operational toil, and ev
   │           Platform Resilience & Staging                │
   │  - Phoenix Rebuild: Zero-touch recovery (ADR 006)      │
   │  - Ephemeral Sandboxes: Shift-left staging (ADR 007)   │
+  └──────────────────────────┬─────────────────────────────┘
+                             │
+                             ▼  Clarity: Predictable addresses by role
+  ┌────────────────────────────────────────────────────────┐
+  │            Deterministic IP Allocation                 │
+  │  - Static ranges for hosts, VMs, and LXCs (ADR 008)   │
   └────────────────────────────────────────────────────────┘
 ```
 
@@ -149,3 +155,17 @@ This justified introducing [ADR 007](adr/007-ephemeral-sandbox-staging-environme
 * **Isolated ID & IP Allocations:** Dedicated 900-series IDs (`10.0.0.9x`) for VMs and 800-series IDs (`10.0.0.8x`) for containers, guaranteeing no collisions with active cluster VMs or utility containers.
 * **Zero-Footprint Default:** Setting `default = {}` ensures that standard `tofu apply` executions consume zero CPU, RAM, or storage when sandboxes are not in use.
 * **Targeted Validation:** Operators validate provisioning and run playbooks safely using Ansible limits (`--limit sandbox`), confirming stability before applying changes to the cluster.
+
+---
+
+## Act 8: Giving the Network a Shape
+
+DHCP assigned addresses across the home network without a clear pattern. As the homelab grew, identifying machines and updating service endpoints became harder.
+
+This led to [ADR 008](adr/008-deterministic-static-ip-allocation.md), organizing addresses by role:
+
+* **Predictable Ranges:** Separate address ranges for physical hosts, Kubernetes VMs, utility containers, and sandboxes.
+* **OpenTofu Allocation:** Subnets and stable offsets define VM and container addresses.
+* **Coordinated Migration:** DNS, Nginx, Kubernetes, and workstation settings were updated as machines moved.
+
+The [host migration log](logs/2026-12-22-proxmox-host-ip-migration.md) and [VM and container migration log](logs/2026-12-22-vm-and-container-ip-migration.md) document the troubleshooting and verification.

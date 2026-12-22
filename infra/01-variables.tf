@@ -1,3 +1,7 @@
+# ==============================================================================
+# Proxmox API Connection
+# ==============================================================================
+
 variable "proxmox_endpoint" {
   description = "Proxmox API endpoint URL (e.g. https://<PROXMOX_HOST_IP>:8006/)"
   type        = string
@@ -15,17 +19,48 @@ variable "proxmox_insecure" {
   default     = true
 }
 
-variable "pihole_ipv4_address" {
-  description = "IPv4 address with CIDR for Pi-hole container"
+# ==============================================================================
+# Network Address Allocation
+# ==============================================================================
+
+variable "utility_subnet" {
+  description = "IPv4 subnet for utility containers"
   type        = string
-  default     = "dhcp"
 }
 
-variable "pihole_ipv4_gateway" {
-  description = "IPv4 default gateway for Pi-hole container"
-  type        = string
-  default     = null
+variable "utility_start_host" {
+  description = "First host number reserved for utility containers"
+  type        = number
 }
+
+variable "network_gateway" {
+  description = "Default IPv4 gateway for virtual machines and utility containers"
+  type        = string
+}
+
+variable "vm_subnet" {
+  description = "IPv4 subnet for Kubernetes virtual machines"
+  type        = string
+}
+
+variable "vm_start_host" {
+  description = "First host number reserved for Kubernetes virtual machines"
+  type        = number
+}
+
+variable "sandbox_vm_start_host" {
+  description = "First host number reserved for sandbox virtual machines"
+  type        = number
+}
+
+variable "sandbox_container_start_host" {
+  description = "First host number reserved for sandbox containers"
+  type        = number
+}
+
+# ==============================================================================
+# Templates and SSH Keys
+# ==============================================================================
 
 variable "template_vm_id" {
   description = "VM ID of the Ubuntu 24.04 Server cloud-init template"
@@ -49,19 +84,22 @@ variable "container_template_file_id" {
   default     = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
 }
 
+# ==============================================================================
+# Ephemeral Sandbox Virtual Machines and Containers
+# ==============================================================================
+
 variable "sandbox_vms" {
   description = "Dynamic map of ephemeral sandbox VMs (900-series, static IPs 10.0.0.9x)"
   type = map(object({
-    node_name    = optional(string, "pve-01")
-    vm_id        = number
-    template_id  = number
-    ipv4_address = string
-    ipv4_gateway = optional(string, "10.0.0.1")
-    username     = optional(string, "ubuntu")
-    cores        = optional(number, 2)
-    memory       = optional(number, 4096)
-    disk_size    = optional(number, 30)
-    tags         = optional(list(string), ["sandbox"])
+    node_name   = optional(string, "pve-01")
+    vm_id       = number
+    template_id = number
+    host_offset = number
+    username    = optional(string, "ubuntu")
+    cores       = optional(number, 2)
+    memory      = optional(number, 4096)
+    disk_size   = optional(number, 30)
+    tags        = optional(list(string), ["sandbox"])
   }))
   default = {}
 }
@@ -72,8 +110,7 @@ variable "sandbox_containers" {
     node_name        = optional(string, "pve-01")
     vm_id            = number
     template_file_id = optional(string)
-    ipv4_address     = string
-    ipv4_gateway     = optional(string, "10.0.0.1")
+    host_offset      = number
     cores            = optional(number, 1)
     memory           = optional(number, 512)
     swap             = optional(number, 512)

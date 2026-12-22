@@ -1,6 +1,6 @@
 # ADR 008: Deterministic Static IP Allocation
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-24
 - **Author:** Victoria Cheng
 
@@ -41,7 +41,9 @@ This decision migrates permanent and ephemeral infrastructure from dynamic DHCP 
 
 ## Verification
 
-- [ ] **Router Boundary:** Confirm home router DHCP range does not overlap with `.10` through `.99`.
-- [ ] **Infrastructure Plan:** Run `tofu -chdir=infra plan` and verify static CIDR and gateway assignments for VMs and LXCs.
-- [ ] **Connectivity Check:** Run `ansible -i inventory.ini all -m ping` against the updated static inventory after apply.
-- [ ] **Syntax Validation:** Run `tofu -chdir=infra fmt -check` and `tofu -chdir=infra validate`.
+- [x] **Infrastructure Plan:** Confirm `tofu -chdir=infra plan` reports no changes after the address migration.
+- [x] **Kubernetes Nodes:** Confirm all three nodes are Ready at their assigned addresses with `kubectl get nodes -o wide`.
+- [x] **Cilium Node Addresses:** Confirm `kubectl get ciliumnodes -o wide` shows the new VM addresses.
+- [x] **DNS Resolution:** Confirm `argocd.homelab.local` resolves to the Nginx gateway's new address.
+- [x] **Gateway Upstreams:** Confirm the Nginx proxy routes use the new control-plane and Pi-hole addresses.
+- [x] **Workstation Access:** Confirm the updated workstation kubeconfig can reach the cluster.

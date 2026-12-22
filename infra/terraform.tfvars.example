@@ -1,8 +1,18 @@
 proxmox_endpoint    = "https://<PROXMOX_HOST_IP>:8006/"
 proxmox_api_token   = "root@pam!<TOKEN_ID>=<TOKEN_SECRET_UUID>"
 proxmox_insecure    = true
-pihole_ipv4_address = "<PIHOLE_STATIC_IP>/24"
-pihole_ipv4_gateway = "<DEFAULT_GATEWAY_IP>"
+
+network_gateway     = "10.0.0.1"
+
+utility_subnet      = "10.0.0.0/24"
+utility_start_host  = 30
+
+vm_subnet           = "10.0.0.0/24"
+vm_start_host       = 10
+
+sandbox_vm_start_host        = 90
+sandbox_container_start_host = 80
+
 template_vm_id             = 9000
 container_template_file_id = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
 admin_ssh_public_key   = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5... k8s-homelab-admin"
@@ -12,8 +22,7 @@ ansible_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5... ansible"
 #   "sandbox-01" = {
 #     vm_id        = 900
 #     template_id  = 9000 # or Fedora template ID (e.g. 9100)
-#     ipv4_address = "10.0.0.90/24"
-#     ipv4_gateway = "10.0.0.1"
+#     host_offset  = 0 # 10.0.0.90
 #     username     = "ubuntu" # or "fedora"
 #   }
 # }
@@ -22,8 +31,7 @@ ansible_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5... ansible"
 #   "sandbox-storage" = {
 #     vm_id        = 800
 #     node_name    = "pve-01"
-#     ipv4_address = "10.0.0.80/24"
-#     ipv4_gateway = "10.0.0.1"
+#     host_offset  = 0 # 10.0.0.80
 #     memory       = 1024
 #     disk_size    = 20
 #   }
