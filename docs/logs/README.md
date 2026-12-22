@@ -11,3 +11,4 @@ Chronological record of physical hardware provisioning, cluster state transition
 | 005 | [Wave 0 GitOps Deployment & Kernel Observability](./2026-11-03-wave-0-gitops-and-kernel-observability.md) | `gitops/`, `cert-manager`, `falco`, `kyverno` | Falco modular eBPF plugins, Kyverno privileged policy exemption, ArgoCD CRD dry-run blocker |
 | 006 | [Infrastructure Drills & CNI Automation](./2026-11-05-infrastructure-drills-and-cni-automation.md) | `infra/`, `ansible/`, `bootstrap/` | Machine-ID DHCP collision, NodeRestriction admission, Cilium Helm boolean bug |
 | 007 | [Remote Tailscale Subnet Routing](./2026-11-24-remote-tailscale-subnet-routing.md) | `rpi-01`, `infra/` | Tailscale exit node vs. RFC 1918 subnet route isolation |
+| 008 | [Proxmox Host IP Migration](./2026-12-22-proxmox-host-ip-migration.md) | `pve-01`, `pve-02`, `rpi-01` | Tailscale forwarding, Corosync address changes, stale cluster membership address |
