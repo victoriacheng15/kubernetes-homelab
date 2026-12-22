@@ -9,29 +9,32 @@ locals {
       vm_id        = 300
       description  = "Ansible Automation Control Node"
       tags         = ["automation", "utility"]
-      ipv4_address = "dhcp"
+      host_offset  = 0
+      ipv4_gateway = var.network_gateway
     }
     pihole = {
       node_name    = "pve-01"
       vm_id        = 301
       description  = "Local DNS Server and Ad-blocking Sinkhole"
       tags         = ["dns", "utility"]
-      ipv4_address = var.pihole_ipv4_address
-      ipv4_gateway = var.pihole_ipv4_gateway
+      host_offset  = 1
+      ipv4_gateway = var.network_gateway
     }
     nginx = {
       node_name    = "pve-01"
       vm_id        = 302
       description  = "Local Reverse Proxy & Domain Router (*.home.arpa)"
       tags         = ["proxy", "utility"]
-      ipv4_address = "dhcp"
+      host_offset  = 2
+      ipv4_gateway = var.network_gateway
     }
     storage = {
       node_name    = "pve-02"
       vm_id        = 303
       description  = "Local Samba (SMB) Network Storage & Backups"
       tags         = ["storage", "utility"]
-      ipv4_address = "dhcp"
+      host_offset  = 3
+      ipv4_gateway = var.network_gateway
       disk_size    = 20
     }
   }
@@ -55,7 +58,7 @@ resource "proxmox_virtual_environment_container" "containers" {
 
     ip_config {
       ipv4 {
-        address = each.value.ipv4_address
+        address = try(each.value.ipv4_address, "${cidrhost(var.utility_subnet, var.utility_start_host + each.value.host_offset)}/${split("/", var.utility_subnet)[1]}")
         gateway = try(each.value.ipv4_gateway, null)
       }
     }
@@ -119,8 +122,8 @@ resource "proxmox_virtual_environment_container" "sandbox" {
 
     ip_config {
       ipv4 {
-        address = each.value.ipv4_address
-        gateway = try(each.value.ipv4_gateway, "10.0.0.1")
+        address = "${cidrhost(var.utility_subnet, var.sandbox_container_start_host + each.value.host_offset)}/${split("/", var.utility_subnet)[1]}"
+        gateway = var.network_gateway
       }
     }
 

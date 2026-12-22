@@ -11,6 +11,7 @@ locals {
       tags        = ["k8s", "control-plane"]
       memory      = 4096
       disk_size   = 50
+      host_offset = 0
     }
     k8s-telemetry-01 = {
       node_name   = "pve-01"
@@ -19,6 +20,7 @@ locals {
       tags        = ["k8s", "telemetry"]
       memory      = 8192
       disk_size   = 100
+      host_offset = 1
     }
     k8s-app-01 = {
       node_name   = "pve-02"
@@ -27,6 +29,7 @@ locals {
       tags        = ["k8s", "app"]
       memory      = 6144
       disk_size   = 50
+      host_offset = 2
     }
   }
 }
@@ -51,7 +54,8 @@ resource "proxmox_virtual_environment_vm" "vms" {
   initialization {
     ip_config {
       ipv4 {
-        address = "dhcp"
+        address = try("${cidrhost(var.vm_subnet, var.vm_start_host + each.value.host_offset)}/${split("/", var.vm_subnet)[1]}", "dhcp")
+        gateway = try(each.value.host_offset, null) == null ? null : var.network_gateway
       }
     }
 
@@ -111,8 +115,8 @@ resource "proxmox_virtual_environment_vm" "sandbox" {
   initialization {
     ip_config {
       ipv4 {
-        address = each.value.ipv4_address
-        gateway = try(each.value.ipv4_gateway, "10.0.0.1")
+        address = "${cidrhost(var.vm_subnet, var.sandbox_vm_start_host + each.value.host_offset)}/${split("/", var.vm_subnet)[1]}"
+        gateway = var.network_gateway
       }
     }
 
