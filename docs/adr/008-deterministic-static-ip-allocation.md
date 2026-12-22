@@ -15,7 +15,7 @@ Organizing the address space into ordered static ranges (for example, `.10` to `
 
 ## Decision Outcome
 
-This decision migrates all permanent and ephemeral infrastructure from dynamic DHCP leases to a deterministic static IP allocation schema within `<HOME_LAN_CIDR>`, enforced declaratively in OpenTofu (`infra/02-vms.tf`, `infra/03-containers.tf`) and `ansible/inventory.ini`:
+This decision migrates permanent and ephemeral infrastructure from dynamic DHCP leases to a deterministic static IP allocation schema within `<HOME_LAN_CIDR>`, with VM and container addressing configured in OpenTofu and reflected in `ansible/inventory.ini`:
 
 | IP Range (`<HOME_LAN_CIDR>`) | Tier | Scope |
 | :--- | :--- | :--- |
