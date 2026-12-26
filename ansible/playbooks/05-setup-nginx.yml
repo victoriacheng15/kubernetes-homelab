@@ -240,7 +240,8 @@
 
     # --------------------------------------------------------------------------
     # Route 6: OWASP Juice Shop Vulnerable Application (Wave 2 Tenant Apps)
-    # Hostname: juiceshop.homelab.local -> Target: k8s-cp-01 NodePort 30081 (HTTP)
+    # Hostname: juiceshop.homelab.local
+    # Target: k8s-cp-01 NodePort 30081 (HTTP)
     # --------------------------------------------------------------------------
     - name: Configure Juice Shop reverse proxy virtual host
       copy:

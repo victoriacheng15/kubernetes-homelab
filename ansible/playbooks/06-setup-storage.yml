@@ -81,7 +81,8 @@
 
     - name: Set initial Samba user password (first run only)
       shell: |
-        (echo "{{ storage_password }}"; echo "{{ storage_password }}") | smbpasswd -s -a {{ storage_user }}
+        (echo "{{ storage_password }}"; echo "{{ storage_password }}") |
+          smbpasswd -s -a {{ storage_user }}
       when: smb_user_check.rc != 0
 
     - name: Ensure Samba services are running and enabled

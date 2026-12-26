@@ -1,7 +1,7 @@
 ---
 # ==============================================================================
 # Playbook: 04-setup-pihole.yml
-# Purpose: Configures Pi-hole DNS sinkhole on pihole container with homelab wildcard routing.
+# Purpose: Configures Pi-hole DNS and homelab wildcard routing.
 # Target: Runs against the [dns] inventory group.
 # ==============================================================================
 
@@ -12,7 +12,10 @@
     PATH: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
   vars:
     nginx_ip: "{{ hostvars['nginx']['ansible_host'] }}"
-    pihole_admin_password: "{{ vault_pihole_admin_password | default('admin123') }}"
+    pihole_admin_password: >-
+      {{ vault_pihole_admin_password | default('admin123') }}
+    pihole_ipv4: >-
+      {{ ansible_facts['default_ipv4']['address'] | default(ansible_host) }}
     upstream_dns_primary: "1.1.1.1"
     upstream_dns_secondary: "1.0.0.1"
 
@@ -51,7 +54,7 @@
         mode: "0644"
         content: |
           PIHOLE_INTERFACE=eth0
-          IPV4_ADDRESS={{ ansible_facts['default_ipv4']['address'] | default(ansible_host) }}/24
+          IPV4_ADDRESS={{ pihole_ipv4 }}/24
           IPV6_ADDRESS=
           PIHOLE_DNS_1={{ upstream_dns_primary }}
           PIHOLE_DNS_2={{ upstream_dns_secondary }}

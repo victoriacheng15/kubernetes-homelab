@@ -1,8 +1,8 @@
 ---
 # ==============================================================================
 # Playbook: update-vms.yml
-# Purpose: Updates apt packages, applies security patches, and reboots if required.
-# Strategy: serial: 1 ensures rolling updates so nodes are never rebooted simultaneously.
+# Purpose: Updates packages, applies security patches, and reboots if required.
+# Strategy: serial: 1 ensures nodes are never rebooted simultaneously.
 # ==============================================================================
 
 - name: Rolling OS Update and Patching for VMs and Infrastructure
@@ -40,4 +40,5 @@
       debug:
         msg: >-
           {{ inventory_hostname }} is fully updated.
-          Reboot was {{ 'performed' if reboot_required.stat.exists else 'not required' }}.
+          Reboot was {{ 'performed' if reboot_required.stat.exists
+          else 'not required' }}.
