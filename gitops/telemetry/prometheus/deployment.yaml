@@ -16,6 +16,8 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: prometheus
+      annotations:
+        homelab.local/config-revision: "node-exporter-v1"
     spec:
       serviceAccountName: prometheus
       nodeSelector:
