@@ -12,6 +12,15 @@ data:
             endpoint: 0.0.0.0:4317
           http:
             endpoint: 0.0.0.0:4318
+      prometheus:
+        config:
+          scrape_configs:
+            - job_name: podinfo
+              scrape_interval: 30s
+              dns_sd_configs:
+                - names: [podinfo-metrics.apps.svc.cluster.local]
+                  type: A
+                  port: 9898
 
     processors:
       memory_limiter:
@@ -24,7 +33,7 @@ data:
 
     exporters:
       debug:
-        verbosity: basic
+        verbosity: detailed
       prometheus:
         endpoint: 0.0.0.0:8889
 
@@ -43,6 +52,10 @@ data:
           processors: [memory_limiter, batch]
           exporters: [debug]
         metrics:
+          receivers: [otlp, prometheus]
+          processors: [memory_limiter, batch]
+          exporters: [prometheus]
+        logs:
           receivers: [otlp]
           processors: [memory_limiter, batch]
-          exporters: [debug, prometheus]
+          exporters: [debug]

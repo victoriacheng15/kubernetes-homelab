@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podinfo-backend
+  namespace: apps
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    app.kubernetes.io/name: podinfo-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: podinfo-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: podinfo-backend
+        app.kubernetes.io/part-of: podinfo
+    spec:
+      nodeSelector:
+        node-role.kubernetes.io/app: "true"
+      containers:
+        - name: podinfo
+          image: ghcr.io/stefanprodan/podinfo:6.17.0
+          ports:
+            - name: http
+              containerPort: 9898
+              protocol: TCP
+            - name: grpc
+              containerPort: 9999
+              protocol: TCP
+          env:
+            - name: PODINFO_OTEL_SERVICE_NAME
+              value: podinfo-backend
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.telemetry.svc:4317
+            - name: PODINFO_UI_COLOR
+              value: "#34577c"
+            - name: PODINFO_UI_MESSAGE
+              value: "Homelab Kubernetes Backend"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 9898
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 9898
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi

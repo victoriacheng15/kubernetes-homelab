@@ -28,8 +28,6 @@
       ansible.builtin.set_fact:
         k3s_token: "{{ k3s_token_raw.content | b64decode | trim }}"
 
-
-
 # ------------------------------------------------------------------------------
 # Play 2: Worker Node Joining
 # ------------------------------------------------------------------------------
@@ -41,7 +39,8 @@
       ansible.builtin.script:
         cmd: >-
           ../../bootstrap/02-k3s-agent.sh
-          --server-url "https://{{ hostvars['k8s-cp-01']['ansible_host'] }}:6443"
+          --server-url "https://{{
+          hostvars['k8s-cp-01']['ansible_host'] }}:6443"
           --token "{{ hostvars['k8s-cp-01']['k3s_token'] }}"
       args:
         creates: /etc/rancher/k3s/config.yaml

@@ -1,7 +1,8 @@
 ---
 # ==============================================================================
 # Cluster Bootstrap Pipeline: bootstrap.yml
-# Purpose: Fully provisions the Kubernetes cluster without external dependencies.
+# Purpose: Fully provisions the Kubernetes cluster without external
+# dependencies.
 # Usage: ansible-playbook -i ansible/inventory.ini ansible/bootstrap.yml
 # ==============================================================================
 

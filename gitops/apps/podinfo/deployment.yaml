@@ -1,25 +1,29 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: podinfo
+  name: podinfo-frontend
   namespace: apps
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
-    app.kubernetes.io/name: podinfo
+    app.kubernetes.io/name: podinfo-frontend
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
-      app.kubernetes.io/name: podinfo
+      app.kubernetes.io/name: podinfo-frontend
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: podinfo
+        app.kubernetes.io/name: podinfo-frontend
+        app.kubernetes.io/part-of: podinfo
     spec:
       nodeSelector:
         node-role.kubernetes.io/app: "true"
       containers:
         - name: podinfo
           image: ghcr.io/stefanprodan/podinfo:6.17.0
+          command: ["./podinfo"]
           ports:
             - name: http
               containerPort: 9898
@@ -27,7 +31,13 @@ spec:
             - name: grpc
               containerPort: 9999
               protocol: TCP
+          args:
+            - --backend-url=http://podinfo-backend:9898/echo
           env:
+            - name: PODINFO_OTEL_SERVICE_NAME
+              value: podinfo-frontend
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.telemetry.svc:4317
             - name: PODINFO_UI_COLOR
               value: "#34577c"
             - name: PODINFO_UI_MESSAGE

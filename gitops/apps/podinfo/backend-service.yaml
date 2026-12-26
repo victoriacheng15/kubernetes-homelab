@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: podinfo-backend
+  namespace: apps
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/name: podinfo-backend
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 9898
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: podinfo-backend
