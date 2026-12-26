@@ -13,6 +13,24 @@
     pihole_ip: "{{ hostvars['pihole']['ansible_host'] }}"
 
   tasks:
+    - name: Check gateway TLS files
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/ssl/certs/homelab.crt
+        - /etc/ssl/private/homelab.key
+      register: gateway_tls_files
+
+    - name: Require gateway TLS files
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.isreg | default(false)
+        fail_msg: "Missing gateway TLS file: {{ item.item }}"
+      loop: "{{ gateway_tls_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
     - name: Install Nginx web server
       apt:
         name: nginx
@@ -39,6 +57,14 @@
           server {
               listen 80;
               server_name argocd.homelab.local;
+              return 301 https://$host$request_uri;
+          }
+
+          server {
+              listen 443 ssl;
+              server_name argocd.homelab.local;
+              ssl_certificate /etc/ssl/certs/homelab.crt;
+              ssl_certificate_key /etc/ssl/private/homelab.key;
 
               location / {
                   proxy_pass https://{{ k8s_control_plane_ip }}:30443;
@@ -71,6 +97,14 @@
           server {
               listen 80;
               server_name hubble.homelab.local;
+              return 301 https://$host$request_uri;
+          }
+
+          server {
+              listen 443 ssl;
+              server_name hubble.homelab.local;
+              ssl_certificate /etc/ssl/certs/homelab.crt;
+              ssl_certificate_key /etc/ssl/private/homelab.key;
 
               location / {
                   proxy_pass http://{{ k8s_control_plane_ip }}:31235;
@@ -102,6 +136,14 @@
           server {
               listen 80;
               server_name pihole.homelab.local;
+              return 301 https://$host$request_uri;
+          }
+
+          server {
+              listen 443 ssl;
+              server_name pihole.homelab.local;
+              ssl_certificate /etc/ssl/certs/homelab.crt;
+              ssl_certificate_key /etc/ssl/private/homelab.key;
 
               location = / {
                   return 302 /admin/;
@@ -132,6 +174,14 @@
           server {
               listen 80;
               server_name grafana.homelab.local;
+              return 301 https://$host$request_uri;
+          }
+
+          server {
+              listen 443 ssl;
+              server_name grafana.homelab.local;
+              ssl_certificate /etc/ssl/certs/homelab.crt;
+              ssl_certificate_key /etc/ssl/private/homelab.key;
 
               location / {
                   proxy_pass http://{{ k8s_control_plane_ip }}:30300;
@@ -163,6 +213,14 @@
           server {
               listen 80;
               server_name podinfo.homelab.local;
+              return 301 https://$host$request_uri;
+          }
+
+          server {
+              listen 443 ssl;
+              server_name podinfo.homelab.local;
+              ssl_certificate /etc/ssl/certs/homelab.crt;
+              ssl_certificate_key /etc/ssl/private/homelab.key;
 
               location / {
                   proxy_pass http://{{ k8s_control_plane_ip }}:30098;
@@ -194,6 +252,14 @@
           server {
               listen 80;
               server_name juiceshop.homelab.local;
+              return 301 https://$host$request_uri;
+          }
+
+          server {
+              listen 443 ssl;
+              server_name juiceshop.homelab.local;
+              ssl_certificate /etc/ssl/certs/homelab.crt;
+              ssl_certificate_key /etc/ssl/private/homelab.key;
 
               location / {
                   proxy_pass http://{{ k8s_control_plane_ip }}:30081;
@@ -225,6 +291,14 @@
           server {
               listen 80;
               server_name chaos.homelab.local;
+              return 301 https://$host$request_uri;
+          }
+
+          server {
+              listen 443 ssl;
+              server_name chaos.homelab.local;
+              ssl_certificate /etc/ssl/certs/homelab.crt;
+              ssl_certificate_key /etc/ssl/private/homelab.key;
 
               location / {
                   proxy_pass http://{{ k8s_control_plane_ip }}:31333;
@@ -249,7 +323,13 @@
         enabled: true
 
   handlers:
-    - name: Reload Nginx
+    - name: Validate Nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+      listen: Reload Nginx
+
+    - name: Reload validated Nginx configuration
+      listen: Reload Nginx
       systemd:
         name: nginx
         state: reloaded

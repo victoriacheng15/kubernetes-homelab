@@ -13,3 +13,4 @@ Chronological record of physical hardware provisioning, cluster state transition
 | 007 | [Remote Tailscale Subnet Routing](./2026-11-24-remote-tailscale-subnet-routing.md) | `rpi-01`, `infra/` | Tailscale exit node vs. RFC 1918 subnet route isolation |
 | 008 | [Proxmox Host IP Migration](./2026-12-22-proxmox-host-ip-migration.md) | `pve-01`, `pve-02`, `rpi-01` | Tailscale forwarding, Corosync address changes, stale cluster membership address |
 | 009 | [VM and Container IP Migration](./2026-12-22-vm-and-container-ip-migration.md) | `infra/`, `k3s`, `cilium`, `pihole`, `nginx` | OpenTofu shutdown interruption, stale CiliumNode address, control-plane API migration |
+| 010 | [Nginx HTTPS Certificate Setup](./2026-12-25-nginx-https-certificate-setup.md) | `nginx`, `ansible/` | Local CA trust, HTTPS redirects, gateway certificate deployment |
