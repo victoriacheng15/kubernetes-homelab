@@ -9,13 +9,143 @@
   },
   "panels": [
     {
+      "id": 108,
+      "title": "CPU usage",
+      "type": "gauge",
+      "datasource": "Prometheus",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (tier) (label_replace(rate(container_cpu_usage_seconds_total{job=\"kubernetes-cadvisor\",namespace=\"apps\",container=\"podinfo\",pod=~\"podinfo-(frontend|backend)-.+\"}[2m]), \"tier\", \"$1\", \"pod\", \"podinfo-(frontend|backend)-.+\")) / sum by (tier) (label_replace((container_spec_cpu_quota{job=\"kubernetes-cadvisor\",namespace=\"apps\",container=\"podinfo\",pod=~\"podinfo-(frontend|backend)-.+\"} > 0) / container_spec_cpu_period{job=\"kubernetes-cadvisor\",namespace=\"apps\",container=\"podinfo\",pod=~\"podinfo-(frontend|backend)-.+\"}, \"tier\", \"$1\", \"pod\", \"podinfo-(frontend|backend)-.+\"))",
+          "legendFormat": "{{tier}}",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false
+      },
+      "description": "CPU used as a percentage of the combined CPU limits of the containers in each tier."
+    },
+    {
+      "id": 109,
+      "title": "CPU throttling",
+      "type": "stat",
+      "datasource": "Prometheus",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (tier) (label_replace(rate(container_cpu_cfs_throttled_periods_total{job=\"kubernetes-cadvisor\",namespace=\"apps\",container=\"podinfo\",pod=~\"podinfo-(frontend|backend)-.+\"}[2m]), \"tier\", \"$1\", \"pod\", \"podinfo-(frontend|backend)-.+\")) / (sum by (tier) (label_replace(rate(container_cpu_cfs_periods_total{job=\"kubernetes-cadvisor\",namespace=\"apps\",container=\"podinfo\",pod=~\"podinfo-(frontend|backend)-.+\"}[2m]), \"tier\", \"$1\", \"pod\", \"podinfo-(frontend|backend)-.+\")) > 0)",
+          "legendFormat": "{{tier}}",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "Percentage of CPU scheduling periods with throttling across the pods in each tier."
+    },
+    {
+      "id": 105,
+      "title": "Pods seen by Prometheus",
+      "description": "Counts frontend and backend pods with recent HTTP metric samples. Pods can remain in this count briefly after they stop.",
+      "type": "stat",
+      "datasource": "Prometheus",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count by (tier) (count by (tier, exported_instance) (http_request_duration_seconds_count{job=\"otel-collector\",exported_job=\"podinfo\",tier=~\"frontend|backend\",exported_instance!=\"\"}))",
+          "legendFormat": "{{tier}}",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
       "id": 101,
       "title": "Request rate",
       "type": "stat",
       "datasource": "Prometheus",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 5,
         "w": 8,
         "h": 5
       },
@@ -53,7 +183,7 @@
       "datasource": "Prometheus",
       "gridPos": {
         "x": 8,
-        "y": 0,
+        "y": 5,
         "w": 8,
         "h": 5
       },
@@ -90,7 +220,7 @@
       "datasource": "Prometheus",
       "gridPos": {
         "x": 16,
-        "y": 0,
+        "y": 5,
         "w": 8,
         "h": 5
       },
@@ -121,13 +251,40 @@
       }
     },
     {
+      "id": 2,
+      "title": "HTTP 5xx error rate",
+      "type": "timeseries",
+      "datasource": "Prometheus",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (sum by (tier) (rate(http_request_duration_seconds_count{job=\"otel-collector\",exported_job=\"podinfo\",tier=~\"frontend|backend\",status=~\"5..\"}[2m])) or 0 * sum by (tier) (rate(http_request_duration_seconds_count{job=\"otel-collector\",exported_job=\"podinfo\",tier=~\"frontend|backend\"}[2m]))) / sum by (tier) (rate(http_request_duration_seconds_count{job=\"otel-collector\",exported_job=\"podinfo\",tier=~\"frontend|backend\"}[2m]))",
+          "legendFormat": "{{tier}}",
+          "range": true
+        }
+      ]
+    },
+    {
       "id": 1,
       "title": "Application requests by tier",
       "type": "timeseries",
       "datasource": "Prometheus",
       "gridPos": {
-        "x": 0,
-        "y": 5,
+        "x": 12,
+        "y": 10,
         "w": 12,
         "h": 9
       },
@@ -149,40 +306,13 @@
       "description": "Includes health checks and metrics scrapes."
     },
     {
-      "id": 2,
-      "title": "HTTP 5xx error rate",
-      "type": "timeseries",
-      "datasource": "Prometheus",
-      "gridPos": {
-        "x": 12,
-        "y": 5,
-        "w": 12,
-        "h": 9
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "100 * (sum by (tier) (rate(http_request_duration_seconds_count{job=\"otel-collector\",exported_job=\"podinfo\",tier=~\"frontend|backend\",status=~\"5..\"}[2m])) or 0 * sum by (tier) (rate(http_request_duration_seconds_count{job=\"otel-collector\",exported_job=\"podinfo\",tier=~\"frontend|backend\"}[2m]))) / sum by (tier) (rate(http_request_duration_seconds_count{job=\"otel-collector\",exported_job=\"podinfo\",tier=~\"frontend|backend\"}[2m]))",
-          "legendFormat": "{{tier}}",
-          "range": true
-        }
-      ]
-    },
-    {
       "id": 3,
       "title": "p95 response time by tier",
       "type": "timeseries",
       "datasource": "Prometheus",
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 19,
         "w": 12,
         "h": 9
       },
@@ -209,7 +339,7 @@
       "datasource": "Prometheus",
       "gridPos": {
         "x": 12,
-        "y": 14,
+        "y": 19,
         "w": 12,
         "h": 9
       },
