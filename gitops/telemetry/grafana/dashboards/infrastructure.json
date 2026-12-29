@@ -9,13 +9,178 @@
   },
   "panels": [
     {
+      "id": 101,
+      "title": "Node CPU usage",
+      "type": "gauge",
+      "datasource": "Prometheus",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - avg by (node) (rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[2m])))",
+          "legendFormat": "{{node}}",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 102,
+      "title": "Node memory usage",
+      "type": "gauge",
+      "datasource": "Prometheus",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})",
+          "legendFormat": "{{node}}",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 105,
+      "title": "App container CPU throttling",
+      "type": "bargauge",
+      "datasource": "Prometheus",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * rate(container_cpu_cfs_throttled_periods_total{job=\"kubernetes-cadvisor\",namespace=\"apps\",container!=\"\",container!=\"POD\"}[2m]) / rate(container_cpu_cfs_periods_total{job=\"kubernetes-cadvisor\",namespace=\"apps\",container!=\"\",container!=\"POD\"}[2m])",
+          "legendFormat": "{{pod}} / {{container}}",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
       "id": 1,
       "title": "CPU usage by node",
       "type": "timeseries",
       "datasource": "Prometheus",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 7,
         "w": 12,
         "h": 9
       },
@@ -42,7 +207,7 @@
       "datasource": "Prometheus",
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 7,
         "w": 12,
         "h": 9
       },
@@ -69,7 +234,7 @@
       "datasource": "Prometheus",
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 16,
         "w": 12,
         "h": 9
       },
@@ -96,7 +261,7 @@
       "datasource": "Prometheus",
       "gridPos": {
         "x": 12,
-        "y": 9,
+        "y": 16,
         "w": 12,
         "h": 9
       },
@@ -123,7 +288,7 @@
       "datasource": "Prometheus",
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 25,
         "w": 12,
         "h": 9
       },
@@ -150,7 +315,7 @@
       "datasource": "Prometheus",
       "gridPos": {
         "x": 12,
-        "y": 18,
+        "y": 25,
         "w": 12,
         "h": 9
       },
