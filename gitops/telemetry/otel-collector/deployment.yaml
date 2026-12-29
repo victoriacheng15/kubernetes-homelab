@@ -17,7 +17,7 @@ spec:
       labels:
         app.kubernetes.io/name: otel-collector
       annotations:
-        homelab.local/config-revision: "podinfo-telemetry-v1"
+        homelab.local/config-revision: "application-telemetry-v3"
     spec:
       nodeSelector:
         node-role.kubernetes.io/telemetry: "true"
