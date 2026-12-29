@@ -1,6 +1,8 @@
 # Kubernetes Homelab Documentation
 
-Technical specifications, design decisions, and operational runbooks for a bare-metal Kubernetes cluster operating across dual-node Proxmox VE hardware and an external Raspberry Pi quorum witness.
+I built this homelab to practice running Kubernetes on my own hardware, from automating setup to monitoring services and testing recovery.
+
+I built and operate this homelab across two Proxmox hosts. I automated infrastructure provisioning with OpenTofu, a fork of Terraform, and configured the machines with Ansible. I organized deployments into three Argo CD sync waves and verified that all three tiers reconciled on the live cluster. Read the [GitOps design decision](./adr/010-gitops-sync-wave-tiering.md) or browse the [engineering logs](./logs/README.md).
 
 For the narrative story behind the architectural choices and operational lessons, read [The Platform Journey](./journey.md).
 
@@ -8,20 +10,22 @@ For the narrative story behind the architectural choices and operational lessons
 
 ## Why This Exists
 
-Built to expand beyond single-machine experiments and disposable cloud setups, evolving the foundations of [observability-hub](https://github.com/victoriacheng15/observability-hub) across distributed physical infrastructure:
+This homelab grew out of [observability-hub](https://github.com/victoriacheng15/observability-hub), where I experimented on a single machine. Moving to two physical hosts gave me room to explore what changes when services run across multiple machines.
 
-* **Distributed Topology:** Scales across multi-node hardware using an external Raspberry Pi tiebreaker to manage quorum and node failure domains.
-* **Three-Tier Platform Lifecycle:** Enforces strict boundaries across infrastructure (OpenTofu), host OS baselines (Ansible), and workloads (ArgoCD).
-* **Control Plane Isolation:** Isolates the control plane with `NoSchedule` taints to protect API stability.
-* **Host Network Management:** Manages machine IP addressing via DHCP and static reservations across physical hosts and VMs.
-* **Kernel Datapath & Routing:** Routes pod traffic via Cilium eBPF and VXLAN overlay without disrupting the home LAN.
-* **Zero-Drift GitOps:** Reconciles all cluster services and platform tools automatically using ArgoCD.
+- **Run across two Proxmox nodes.** If one node goes offline, the other node and the Raspberry Pi still have the two votes needed to manage the cluster.
+- **Make rebuilds repeatable.** OpenTofu creates the VMs, Ansible configures them, and Argo CD deploys software from Git.
+- **Protect the control plane.** Applications run on worker nodes so the control-plane node can focus on managing the Kubernetes cluster.
+- **Give devices predictable IPs.** VMs, containers, Proxmox hosts, and the Raspberry Pi use fixed IPs from dedicated ranges.
+- **Connect pods across hosts.** Cilium connects Kubernetes pods across hosts. Pods use a different IP range from devices on the home network.
+- **Apply changes from Git.** Argo CD deploys changes in three waves.
 
 ---
 
 ## Platform Architecture Layers
 
 ![Platform Architecture Layers](./assets/platform-layers.png)
+
+The core deployment uses three Kubernetes VMs and one Ansible controller container. The [cluster bootstrap instructions](./provisioning.md#cluster-bootstrap-pipeline-bootstrapyml) cover this setup.
 
 ---
 
@@ -51,8 +55,8 @@ Built to expand beyond single-machine experiments and disposable cloud setups, e
 | :---: | :--- | :--- |
 | <img src="./assets/logos/opentofu.svg" alt="OpenTofu" width="32"> | [OpenTofu](https://opentofu.org/) | Declarative virtual machine and LXC infrastructure provisioning via Proxmox API |
 | <img src="./assets/logos/ansible.svg" alt="Ansible" width="32"> | [Ansible](https://www.ansible.com/) | Agentless OS baseline hardening, kernel tuning, and utility container automation |
-| <img src="./assets/logos/nginx.svg" alt="Nginx" width="32"> | [Nginx](https://nginx.org/) | External reverse proxy gateway for unified internal DNS and NodePort routing |
-| <img src="./assets/logos/pihole.svg" alt="Pi-hole" width="32"> | [Pi-hole](https://pi-hole.net/) | DNS sinkhole providing wildcard resolution (*.homelab.local) for LAN clients |
+| <img src="./assets/logos/nginx.svg" alt="Nginx" width="32"> | [Nginx](https://nginx.org/) | Optional HTTPS reverse proxy for homelab dashboards |
+| <img src="./assets/logos/pihole.svg" alt="Pi-hole" width="32"> | [Pi-hole](https://pi-hole.net/) | Optional DNS sinkhole and wildcard resolver for `*.homelab.local` |
 
 ### Cluster Core & Networking
 

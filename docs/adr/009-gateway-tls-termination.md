@@ -1,6 +1,6 @@
 # ADR 009: Gateway TLS Termination
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-26
 - **Author:** Victoria Cheng
 
@@ -15,7 +15,7 @@ Currently, the external Nginx reverse proxy LXC (ADR 005) serves all `*.homelab.
 
 This decision upgrades the external Nginx reverse proxy LXC (`nginx`) to terminate TLS for all `*.homelab.local` virtual hosts:
 
-1. **Wildcard TLS Certificate (`*.homelab.local`):** Provision a self-signed wildcard TLS certificate on the `nginx` container via Ansible (`ansible/playbooks/05-setup-nginx.yml`).
+1. **Wildcard TLS Certificate (`*.homelab.local`):** Issue a wildcard TLS certificate from the local mkcert CA and install it on the `nginx` container before running `ansible/playbooks/05-setup-nginx.yml`.
 2. **HTTPS Listeners & HTTP Redirects:** Update Nginx virtual host configurations to listen on port `443` with TLS enabled and redirect all plain HTTP (port `80`) traffic to HTTPS.
 3. **Internal Upstream Proxying:** Terminate client TLS at Nginx and proxy requests internally to each backend endpoint (for example, ArgoCD on `30443` HTTPS, Hubble UI on `31235` HTTP, and Pi-hole Admin on `80` HTTP).
 
@@ -29,11 +29,11 @@ This decision upgrades the external Nginx reverse proxy LXC (`nginx`) to termina
 
 ### Negative
 
-- **Self-Signed Trust Warning:** Browsers will display a certificate warning on `https://*.homelab.local` until the self-signed certificate or local Root CA is imported into the client workstation trust store.
-- **Certificate Rotation:** Self-signed certificates require periodic renewal via Ansible upon expiration.
+- **Client Trust:** Import the local mkcert root CA into the client trust store to avoid browser certificate warnings.
+- **Certificate Rotation:** Renew and install the gateway certificate before it expires.
 
 ## Verification
 
-- [ ] **Nginx Syntax:** Run `nginx -t` on the `nginx` container after deploying updated virtual host configs.
-- [ ] **HTTP Redirect:** Verify `http://argocd.homelab.local` redirects to `https://argocd.homelab.local`.
-- [ ] **Dashboard Authentication:** Verify ArgoCD and Grafana logins complete over HTTPS without cookie redirect loops.
+- [x] **Nginx Syntax:** Run `nginx -t` on the `nginx` container after deploying updated virtual host configs.
+- [x] **HTTP Redirect:** Verify `http://argocd.homelab.local` redirects to `https://argocd.homelab.local`.
+- [x] **Dashboard Authentication:** Verify ArgoCD and Grafana logins complete over HTTPS without cookie redirect loops.

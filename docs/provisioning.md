@@ -11,7 +11,7 @@ This guide covers the three sequential provisioning layers that build the homela
 | **Layer 1: Infrastructure** | OpenTofu & Proxmox VE | Physical hypervisor clustering, Corosync QDevice quorum tiebreaker, Chrony NTP synchronization, Ubuntu cloud-init templates, and automated VM/LXC provisioning |
 | **Layer 2: Node OS Baseline** | Ansible | Kernel modules (`overlay`, `br_netfilter`), swap deactivation, sysctl parameters, and core troubleshooting packages |
 | **Layer 3: Declarative GitOps** | k3s & ArgoCD | k3s control plane, Cilium eBPF network fabric, and ArgoCD App-of-Apps sync waves |
-| **Utility Services** | Ansible | Standalone Debian LXC containers hosting auxiliary network and infrastructure services |
+| **Optional Utility Services** | Ansible | Standalone Debian LXC containers hosting auxiliary network and infrastructure services |
 
 ---
 
@@ -108,7 +108,7 @@ Create the Ubuntu 24.04 Server template (VM 9000) on local hypervisor storage:
 
 ### OpenTofu Deployment
 
-Deploy virtual machines and utility containers:
+The default OpenTofu configuration creates the three Kubernetes VMs, the Ansible controller container, and the optional utility containers listed under [Pipeline Orchestration](#pipeline-orchestration).
 
 - **Generate SSH Key Pairs for Fleet Access:**
 
@@ -150,17 +150,6 @@ Deploy virtual machines and utility containers:
   pct push 300 ~/.ssh/ansible /root/.ssh/ansible -perms 0600
   pct push 300 ~/.ssh/ansible.pub /root/.ssh/ansible.pub -perms 0644
   ```
-
-### Standalone Utility Containers
-
-The absolute minimum required to run this homelab is the 3 virtual machines and Ansible. The rest of the utility containers are not needed to operate the platform:
-
-| Container | ID | Host | IP Mode | Operational Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| **`ansible`** | `CT 300` | `pve-01` | DHCP | Dedicated automation controller node running playbooks across the fleet |
-| **`pihole`** | `CT 301` | `pve-01` | Configurable (DHCP or static) | DNS sinkhole and wildcard domain resolver (`*.homelab.local`) |
-| **`nginx`** | `CT 302` | `pve-01` | DHCP | Reverse proxy gateway for cluster dashboards |
-| **`storage`** | `CT 303` | `pve-02` | DHCP | Samba (SMB) network storage and notes backup target |
 
 ---
 
@@ -227,7 +216,7 @@ The baseline playbook enforces the following system configurations across all no
 
 ## Layer 3: Declarative GitOps & Cluster Provisioning
 
-Once the physical hypervisors are clustered (Layer 1) and all virtual machine OS baselines and utility services are hardened (Layer 2), the final tier provisions the Kubernetes platform and declarative GitOps delivery engine.
+After the Proxmox infrastructure is ready (Layer 1) and Ansible has configured the VM OS baselines (Layer 2), this layer provisions Kubernetes and the GitOps delivery engine.
 
 By orchestrating the underlying bootstrap scripts inside numbered Ansible playbooks, cluster provisioning is repeatable, automated, and decoupled from manual execution on individual nodes.
 
@@ -372,107 +361,113 @@ kubectl --kubeconfig=$HOME/.kube/k8s get pods -A
 
 ## Pipeline Orchestration
 
-For automated provisioning and disaster recovery drills ("The Phoenix Rebuild"), the platform provides modular pipelines that can be executed independently or chained together:
+The minimum homelab deployment on Proxmox is four guests: the three Kubernetes VMs (`k8s-cp-01`, `k8s-telemetry-01`, and `k8s-app-01`) and the Ansible controller container (`ansible`, CT 300 on `pve-01`). Run the pipelines below from the `ansible/` checkout directory on the controller after provisioning the guests and configuring the inventory.
 
-### 1. Cluster Bootstrap Pipeline (`bootstrap.yml`)
+### Cluster Bootstrap Pipeline (`bootstrap.yml`)
 
-Provisions the complete Kubernetes cluster and platform services without external dependencies:
+For the three Kubernetes VMs and Ansible controller, run only `bootstrap.yml`. It configures the VMs and installs Kubernetes and its in-cluster services.
 
 ```bash
 ansible-playbook -i inventory.ini bootstrap.yml
 ```
 
-This pipeline executes the three core cluster playbooks:
+- `playbooks/01-setup-vms.yml` configures the base OS, including swap, kernel networking modules, and sysctl rules.
+- `playbooks/02-bootstrap-cluster.yml` initializes the k3s control plane and joins the workers.
+- `playbooks/03-setup-cluster-services.yml` installs Cilium, ArgoCD, and Chaos Mesh.
 
-- `playbooks/01-setup-vms.yml`: Base OS hardening, swap disabling, kernel networking modules, and sysctl rules.
-- `playbooks/02-bootstrap-cluster.yml`: k3s control plane initialization, token capture, and worker node joining.
-- `playbooks/03-setup-cluster-services.yml`: In-cluster Cilium eBPF CNI, ArgoCD GitOps engine, and Chaos Mesh platform.
+<!-- markdownlint-disable MD046 -->
 
-### 2. Utility Services Pipeline (`utilities.yml`) (Optional)
+??? note "Optional Utility Services Pipeline (`utilities.yml`)"
+    Run this pipeline to configure the optional services after their containers are provisioned and their inventory entries are set.
 
-Provisions auxiliary network services for local DNS resolution and reverse proxy dashboard ingress:
+    | Container | ID | Host | Operational Purpose |
+    | :--- | :--- | :--- | :--- |
+    | **`pihole`** | `CT 301` | `pve-01` | DNS sinkhole and wildcard domain resolver (`*.homelab.local`) |
+    | **`nginx`** | `CT 302` | `pve-01` | Reverse proxy gateway for cluster dashboards |
+    | **`storage`** | `CT 303` | `pve-02` | Samba (SMB) network storage and notes backup target |
 
-```bash
-ansible-playbook -i inventory.ini utilities.yml
-```
+    ```bash
+    ansible-playbook -i inventory.ini utilities.yml
+    ```
 
-This pipeline executes the utility container playbooks:
+    The pipeline runs `playbooks/04-setup-pihole.yml`, `playbooks/05-setup-nginx.yml`, and `playbooks/06-setup-storage.yml` in that order. The commands below configure or verify individual services.
 
-- `playbooks/04-setup-pihole.yml`: Local DNS sinkhole and wildcard domain routing (`*.homelab.local`).
-- `playbooks/05-setup-nginx.yml`: Ingress gateway virtual host routing for all 7 platform dashboards.
+    **Local DNS Sinkhole & Wildcard Routing (`04-setup-pihole.yml`)**
 
-### 3. Full Platform Pipeline (`site.yml`)
+    Configure the Pi-hole container to establish network-wide DNS filtering and internal wildcard resolution (`*.homelab.local`):
 
-Chains both pipelines in strict sequence for full-fleet, zero-touch disaster recovery:
+    ```bash
+    ansible-playbook -i inventory.ini playbooks/04-setup-pihole.yml
+    ```
+
+    Verify Pi-hole status (via Ansible controller or directly on the `pihole` container):
+
+    ```bash
+    ansible -i inventory.ini dns -m command -a "pihole status"
+    ```
+
+    **Ingress Gateway & Reverse Proxy Setup (`05-setup-nginx.yml`)**
+
+    Deploy the Nginx gateway configuration to the `nginx` container to establish reverse proxy routes for all platform dashboards:
+
+    ```bash
+    ansible-playbook -i inventory.ini playbooks/05-setup-nginx.yml
+    ```
+
+    Verify Nginx status and virtual host routes (via Ansible controller or directly on the `nginx` container):
+
+    ```bash
+    ansible -i inventory.ini gateway -m command -a "nginx -t"
+    ```
+
+    Access all homelab dashboards in your browser via the managed reverse proxy routes:
+
+    | Subdomain | Target Service | Operational Purpose |
+    | :--- | :--- | :--- |
+    | `argocd.homelab.local` | `argocd-server:30443` | GitOps continuous delivery management dashboard |
+    | `hubble.homelab.local` | `hubble-ui:31235` | Real-time eBPF network flow map and traffic inspection |
+    | `pihole.homelab.local` | `pihole-FTL:80` | Network-wide DNS sinkhole and ad-blocking administration |
+    | `grafana.homelab.local` | `grafana:30300` | Cluster resource metrics and telemetry visualization |
+    | `podinfo.homelab.local` | `podinfo:30098` | Reference microservice interface and canary routing testbed |
+    | `juiceshop.homelab.local` | `juice-shop:30081` | Vulnerable web application generating attack traffic for Falco |
+    | `chaos.homelab.local` | `chaos-dashboard:31333` | Visual experiment designer for fault injection and stress tests |
+
+    - **Configure Workstation Wildcard DNS Resolution (`systemd-resolved`):**
+
+      To resolve `*.homelab.local` subdomains from your local workstation without editing `/etc/hosts` for every service, configure a persistent routing domain in `systemd-resolved` pointing to the Pi-hole DNS server:
+
+      ```bash
+      sudo mkdir -p /etc/systemd/resolved.conf.d
+
+      sudo tee /etc/systemd/resolved.conf.d/homelab.conf << 'EOF'
+      [Resolve]
+      DNS=<pihole-ip>
+      Domains=~homelab.local
+      EOF
+
+      sudo systemctl restart systemd-resolved
+      ```
+
+      Verify wildcard resolution from your workstation:
+
+      ```bash
+      dig pihole.homelab.local +short
+      ```
+
+    **Samba Network Storage (`06-setup-storage.yml`)**
+
+    Configure SMB file sharing on the storage container:
+
+    ```bash
+    ansible-playbook -i inventory.ini playbooks/06-setup-storage.yml
+    ```
+
+<!-- markdownlint-enable MD046 -->
+
+### Full Platform Pipeline (`site.yml`)
+
+Run `site.yml` when you want both the Kubernetes bootstrap and the optional container services. Provision the utility containers and add them to the inventory first. This playbook runs `bootstrap.yml` followed by `utilities.yml`.
 
 ```bash
 ansible-playbook -i inventory.ini site.yml
 ```
-
----
-
-## Utility Containers Provisioning (Optional)
-
-Standalone Debian LXC utility containers on `pve-01` host external network services to provide local wildcard DNS resolution and unified reverse proxy routing:
-
-### Local DNS Sinkhole & Wildcard Routing (`04-setup-pihole.yml`)
-
-Configure the Pi-hole container to establish network-wide DNS filtering and internal wildcard resolution (`*.homelab.local`):
-
-```bash
-ansible-playbook -i inventory.ini playbooks/04-setup-pihole.yml
-```
-
-Verify Pi-hole status (via Ansible controller or directly on the `pihole` container):
-
-```bash
-ansible -i inventory.ini dns -m command -a "pihole status"
-```
-
-### Ingress Gateway & Reverse Proxy Setup (`05-setup-nginx.yml`)
-
-Deploy the Nginx gateway configuration to the `nginx` container to establish reverse proxy routes for all platform dashboards:
-
-```bash
-ansible-playbook -i inventory.ini playbooks/05-setup-nginx.yml
-```
-
-Verify Nginx status and virtual host routes (via Ansible controller or directly on the `nginx` container):
-
-```bash
-ansible -i inventory.ini gateway -m command -a "nginx -t"
-```
-
-Access all homelab dashboards in your browser via the managed reverse proxy routes:
-
-| Subdomain | Target Service | Operational Purpose |
-| :--- | :--- | :--- |
-| `argocd.homelab.local` | `argocd-server:30443` | GitOps continuous delivery management dashboard |
-| `hubble.homelab.local` | `hubble-ui:31235` | Real-time eBPF network flow map and traffic inspection |
-| `pihole.homelab.local` | `pihole-FTL:80` | Network-wide DNS sinkhole and ad-blocking administration |
-| `grafana.homelab.local` | `grafana:30300` | Cluster resource metrics and telemetry visualization |
-| `podinfo.homelab.local` | `podinfo:30098` | Reference microservice interface and canary routing testbed |
-| `juiceshop.homelab.local` | `juice-shop:30081` | Vulnerable web application generating attack traffic for Falco |
-| `chaos.homelab.local` | `chaos-dashboard:31333` | Visual experiment designer for fault injection and stress tests |
-
-- **Configure Workstation Wildcard DNS Resolution (`systemd-resolved`):**
-
-  To resolve `*.homelab.local` subdomains from your local workstation without editing `/etc/hosts` for every service, configure a persistent routing domain in `systemd-resolved` pointing to the Pi-hole DNS server:
-
-  ```bash
-  sudo mkdir -p /etc/systemd/resolved.conf.d
-
-  sudo tee /etc/systemd/resolved.conf.d/homelab.conf << 'EOF'
-  [Resolve]
-  DNS=<pihole-ip>
-  Domains=~homelab.local
-  EOF
-
-  sudo systemctl restart systemd-resolved
-  ```
-
-  Verify wildcard resolution from your workstation:
-
-  ```bash
-  dig pihole.homelab.local +short
-  ```
