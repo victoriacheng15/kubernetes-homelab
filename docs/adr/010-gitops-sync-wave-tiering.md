@@ -1,6 +1,6 @@
 # ADR 010: GitOps Sync-Wave Tiering
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-26
 - **Author:** Victoria Cheng
 
@@ -29,6 +29,6 @@ This decision structures GitOps delivery under `gitops/root-application.yaml` us
 
 ## Verification
 
-- [ ] **Wave 0 Baseline:** Confirm Wave 0 infrastructure (`cert-manager`, `kyverno`, `falco`) reconciles cleanly via ArgoCD.
-- [ ] **Wave 1 Telemetry:** Verify Prometheus, Grafana, and OpenTelemetry Collector deploy and scrape metrics on `k8s-telemetry-01`.
-- [ ] **Wave 2 Applications:** Verify two-tier `podinfo` and `juice-shop` reconcile cleanly in ArgoCD.
+- [x] **Wave 0 Baseline:** Confirm Wave 0 infrastructure (`cert-manager`, `kyverno`, `falco`) reconciles cleanly via ArgoCD.
+- [x] **Wave 1 Telemetry:** Verify Prometheus, Grafana, and OpenTelemetry Collector deploy and scrape metrics on `k8s-telemetry-01`.
+- [x] **Wave 2 Applications:** Verify two-tier `podinfo` and `juice-shop` reconcile cleanly in ArgoCD.
