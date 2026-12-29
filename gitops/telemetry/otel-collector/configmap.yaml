@@ -18,9 +18,29 @@ data:
             - job_name: podinfo
               scrape_interval: 30s
               dns_sd_configs:
-                - names: [podinfo-metrics.apps.svc.cluster.local]
+                - names:
+                    - podinfo-metrics.apps.svc.cluster.local
+                    - podinfo-backend-metrics.apps.svc.cluster.local
                   type: A
                   port: 9898
+              relabel_configs:
+                - source_labels: [__meta_dns_name]
+                  regex: 'podinfo-metrics[.].*'
+                  target_label: tier
+                  replacement: frontend
+                - source_labels: [__meta_dns_name]
+                  regex: 'podinfo-backend-metrics[.].*'
+                  target_label: tier
+                  replacement: backend
+
+            - job_name: juice-shop
+              scrape_interval: 30s
+              static_configs:
+                - targets: ['juice-shop.apps.svc.cluster.local:3000']
+              metric_relabel_configs:
+                - source_labels: [__name__]
+                  regex: 'http_requests_count|nodejs_eventloop_lag_p(50|90|99)_seconds'
+                  action: keep
 
     processors:
       memory_limiter:

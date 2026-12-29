@@ -6,3 +6,15 @@ resources:
   - pvc.yaml
   - deployment.yaml
   - service.yaml
+
+configMapGenerator:
+  - name: grafana-dashboard-provider
+    namespace: telemetry
+    files:
+      - dashboards.yaml
+  - name: grafana-dashboards
+    namespace: telemetry
+    files:
+      - dashboards/infrastructure.json
+      - dashboards/podinfo.json
+      - dashboards/juice-shop.json
